@@ -8,13 +8,13 @@ import java.util.StringJoiner;
 public class StringUtil {
     public static int countEqualIgnoreCaseAndSpaces(String[] words, String sample) {
         int num_words = 0;
-        
-        if (words == null || sample==null ||  sample.equals("") || words.length == 0 ) {
+
+        if (words == null || sample == null || sample.equals("") || words.length == 0) {
             return 0;
         } else {
             sample = sample.trim();
             for (String string : words) {
-                if (string!=null && !string.equals("") && string.trim().equalsIgnoreCase(sample)) {
+                if (string != null && !string.equals("") && string.trim().equalsIgnoreCase(sample)) {
                     num_words++;
                 }
             }
@@ -51,75 +51,60 @@ public class StringUtil {
     }
 
     public static String convertPath(String path, boolean toWin) {
+        if (path == null || path.isEmpty())
+            return null;
 
-        if (path == null || path == "") {
+        // Illegal path checks
+        if (path.contains("/\\") || path.contains("\\/") ||
+                path.matches(".*~.*~.*") || path.matches(".*C:.*C:.*") ||
+                path.contains("~\\") || path.contains("C:/") ||
+                (!path.startsWith("~") && path.contains("~")) ||
+                (!path.startsWith("C:") && path.contains("C:")) ||
+                (path.contains("/") && path.contains("\\"))) {
             return null;
-        }
-        if (path.contains("\\") && path.contains("/")) {
-            return null;
-        }
-        if (path.contains("~") && !path.startsWith("~")) {
-            return null;
-        }
-        if (path.contains("//") || path.contains("\\\\")) {
-            return null;
-        }
-        if (path.startsWith("~")&& path.contains("\\")) {
-            return null;
-        }
-        if (path.startsWith("/")&&path.contains("~")) {
-            return null ;
         }
 
-        if (toWin) {
-            Pattern winPattern = Pattern
-                    .compile("^(C:)?(\\\\[^\\\\]+\\\\)*((\\.|\\.\\.)\\\\)?([^\\\\]+(\\.[^\\\\]+)?)?$");
-            Matcher winMatcher = winPattern.matcher(path);
-            if (winMatcher.matches() && !path.contains("/")) {
-                return path;
-            } else {
-                /*
-                 * System.out.println("Before:\n" + text);
-                 * Pattern p = Pattern.compile("\\b[\\w]{2}\\b");
-                 * Matcher m = p.matcher(text);
-                 * text = m.replaceAll("lab2");
-                 * System.out.println("\nAfter:\n" + text);
-                 */
-                path = path.replaceFirst("^~", "C:\\\\User");
-                path = path.replaceFirst("/", "C:\\\\");
+        boolean isUnix = path.startsWith("/") || path.startsWith("~") || path.contains("/");
+        boolean isWindows = path.startsWith("C:") || path.startsWith("\\") || path.contains("\\");
 
-                path = path.replaceAll("/", "\\\\");
+        // If already in desired format
+        if ((toWin && isWindows) || (!toWin && isUnix))
+            return path;
 
-                return path;
+        // Convert Unix to Windows
+        if (toWin && isUnix) {
+            String converted = path.replace("/", "\\");
+            if (path.startsWith("~")) {
+                converted = converted.replaceFirst("~", "C:\\User");
+            } else if (path.startsWith("/")) {
+                converted = "C:" + converted;
             }
-        } else {
-            if (!toWin) {
-                Pattern unixPattern = Pattern.compile("^(~|/)?([^~/\\\\]+/)*((\\.|\\.\\.)/)?([^~/\\\\]+(\\.[a-z]+)?)?/?$");
-                Matcher unixMatcher = unixPattern.matcher(path);
-                if (unixMatcher.matches() && !path.contains("\\\\")) {
-                    return path;
-                } else {
-                    path = path.replaceFirst("(C:\\\\)?", "/");
-                    path = path.replaceFirst("C:\\\\User", "~");
-                    path = path.replaceAll("\\\\", "/");
-                    return path;
-                }
-            }else{
-                return null;
-            }
+            return converted;
         }
 
+        // Convert Windows to Unix
+        if (!toWin && isWindows) {
+            String converted = path.replace("\\", "/");
+            if (path.startsWith("C:\\User")) {
+                converted = converted.replaceFirst("C:\\\\User", "~");
+            } else if (path.startsWith("C:\\")) {
+                converted = converted.replaceFirst("C:", "");
+            }
+            return converted;
+        }
+
+        return null;
     }
 
     public static String joinWords(String[] words) {
-        if ( words == null || words.length == 0) {
+        if (words == null || words.length == 0) {
             return null;
         } else {
             StringJoiner sj = new StringJoiner(", ", "[", "]");
             for (String string : words) {
                 if (string == null || string.equals("")) {
                     return null;
-                }else{
+                } else {
                     sj.add(string);
                 }
             }
