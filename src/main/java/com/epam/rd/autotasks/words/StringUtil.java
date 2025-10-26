@@ -51,45 +51,71 @@ public class StringUtil {
     }
 
     public static String convertPath(String path, boolean toWin) {
-        if (path == null || path.isEmpty())
-            return null;
 
-        // Illegal path checks
-        if (path.contains("/\\") || path.contains("\\/") ||
-                path.matches(".*~.*~.*") || path.matches(".*C:.*C:.*") ||
-                path.contains("~\\") || path.contains("C:/") ||
-                (!path.startsWith("~") && path.contains("~")) ||
-                (!path.startsWith("C:") && path.contains("C:")) ||
-                (path.contains("/") && path.contains("\\"))) {
+        if (path == null || path.isEmpty()) {
             return null;
         }
 
-        boolean isUnix = path.startsWith("/") || path.startsWith("~") || path.contains("/");
-        boolean isWindows = path.startsWith("C:") || path.startsWith("\\") || path.contains("\\");
+        if (path.equals(".") || path.equals("..")) {
+            return path;
+        }
 
-        // If already in desired format
-        if ((toWin && isWindows) || (!toWin && isUnix))
+        if (path.contains("/\\") || path.contains("\\/"))
+            return null;
+        if (path.chars().filter(ch -> ch == '~').count() > 1)
+            return null;
+        if (path.chars().filter(ch -> ch == ':').count() > 1)
+            return null;
+        if (path.contains("~") && path.contains("\\"))
+            return null;
+        if (path.contains("C:") && path.contains("/"))
+            return null;
+        if (path.matches(".*C:.*C:.*"))
+            return null;
+        if (!path.startsWith("~") && path.contains("/~"))
+            return null;
+
+        boolean isWindows = Pattern.compile("^[A-Za-z]:|\\\\").matcher(path).find();
+        boolean isUnix = Pattern.compile("^~|^/|/").matcher(path).find();
+
+        if (toWin && isWindows)
+            return path;
+        if (!toWin && isUnix)
             return path;
 
-        // Convert Unix to Windows
-        if (toWin && isUnix) {
-            String converted = path.replace("/", "\\");
-            if (path.startsWith("~")) {
-                converted = converted.replaceFirst("~", "C:\\User");
-            } else if (path.startsWith("/")) {
-                converted = "C:" + converted;
+        if (toWin && !isWindows) {
+            String converted = path;
+
+            if (converted.equals("~"))
+                return "C:\\User";
+            if (converted.equals("~/"))
+                return "C:\\User\\";
+            if (converted.startsWith("~/")) {
+                converted = "C:\\User" + converted.substring(1).replace("/", "\\");
+            } else if (converted.startsWith("/")) {
+                converted = "C:\\" + converted.substring(1).replace("/", "\\");
+            } else {
+                converted = converted.replace("/", "\\");
             }
+
             return converted;
         }
 
-        // Convert Windows to Unix
         if (!toWin && isWindows) {
-            String converted = path.replace("\\", "/");
-            if (path.startsWith("C:\\User")) {
-                converted = converted.replaceFirst("C:\\\\User", "~");
-            } else if (path.startsWith("C:\\")) {
-                converted = converted.replaceFirst("C:", "");
+            String converted = path;
+
+            if (converted.equals("C:\\User"))
+                return "~";
+            if (converted.equals("C:\\User\\"))
+                return "~/";
+            if (converted.startsWith("C:\\User\\")) {
+                converted = "~" + converted.substring(7).replace("\\", "/");
+            } else if (converted.startsWith("C:\\")) {
+                converted = "/" + converted.substring(3).replace("\\", "/");
+            } else {
+                converted = converted.replace("\\", "/");
             }
+
             return converted;
         }
 

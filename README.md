@@ -30,9 +30,7 @@ Method signature:
 public static String convertPath(String path, boolean toWin)
 ```
 Convert `path` to Unix\Windows path depending on a boolean parameter.
-^((~)?) (/\w+\s*/)* ( (\.|\.\.) / )?  (\w+\s*)*(\.\w+)?
-([~]?) (/[\\w&&[^~\\]]+[\\s]*/)* ((\.|\.\.)/)? (/[\\w&&[^~\\]]+[\\s]*/)*(\.[a-z]+)?
-^(~)?  (/?[^/]+/)*  ((\\.|\\.\\.)/)? ([^/]+(\\.[^/]+)?)?/?$
+
 Unix path may start with `~` or `/`. Every subdirectory must end with `/` character except the last one.
 Path elements `.` and `..` refer to current directory and parent directory.
 Filename doesn't necessarily have the extension.\
